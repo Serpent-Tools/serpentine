@@ -10,8 +10,7 @@
 //!
 //! export DEFAULT = base_image
 //!     > !(tests, clippy) Exec("cargo build")
-//!     > Export("/target/release/app")
-//!     > ToHost("./bin/app");
+//!     > Export("/target/release/app");
 //! ```
 
 mod ast;

@@ -46,8 +46,7 @@ pub trait NodeImpl: Send + Sync {
     ///
     /// The `Wrap` implementations cache whenever the output is one the cache can store (see
     /// [`DataType::is_cacheable`]) and `Wrap::uncached` was not applied. Reach for `uncached` when
-    /// a round trip through the cache costs more than recomputing the node, or when the node's
-    /// real work is a side effect rather than its return value, as with `ToHost`.
+    /// a round trip through the cache costs more than recomputing the node.
     ///
     /// Hand written implementations answer directly; `Noop`, `Join` and literals return `false`
     /// for the same "cheaper to recompute" reason.
@@ -654,23 +653,6 @@ async fn export(
         .await
 }
 
-/// Write the given file to the host
-async fn to_host(
-    _context: Arc<RuntimeContext>,
-    fs: FileSystem,
-    path: Arc<str>,
-) -> miette::Result<i128> {
-    let mut reader = fs.get_reader().await?;
-
-    let path: PlatformPathBuf = UnixPath::new(path.as_bytes()).with_encoding();
-    serpentine_internal::read_filesystem_stream_to_disk(&path, &mut reader, false)
-        .await
-        .into_diagnostic()
-        .with_context(|| format!("writing files to {}", path.display()))?;
-
-    Ok(0)
-}
-
 /// Copy a `FileSystem` into a container at the given path
 async fn with(
     context: Arc<RuntimeContext>,
@@ -843,10 +825,6 @@ pub fn prelude() -> Vec<(&'static str, Box<dyn NodeImpl>)> {
         (
             "Export",
             Box::new(Wrap::<_, (containerd::ContainerLike, Arc<str>)>::new(export).uncached()),
-        ),
-        (
-            "ToHost",
-            Box::new(Wrap::<_, (FileSystem, Arc<str>)>::new(to_host).uncached()),
         ),
         (
             "With",

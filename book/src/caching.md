@@ -41,7 +41,7 @@ And crucially the cache sticks around between runs, meaning work is also skipped
 In general the cache simply saves the output value of the node and hashes the data of the inputs, but there are some nuances here.
 
 ### Files/Folders
-Files/folders are generally not actually passed around in memory, instead a lightweight handle to the file location is passed around, for example `FromHost` really just returns an object telling `With`/`ToHost` "please read files from here", same for `Export`.
+Files/folders are generally not actually passed around in memory, instead a lightweight handle to the file location is passed around, for example `FromHost` really just returns an object telling `With` "please read files from here", same for `Export`.
 
 When hashing a file/folder all contents are hashed, this requires reading the data. Serpentine uses a streaming hasher, such that it never has to read an entire folder into memory. This does however mean that for example `With(FromHost("."), ".")` will read the source files twice.
 
