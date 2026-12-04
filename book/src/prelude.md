@@ -133,16 +133,6 @@ build = ... > With(source_code, ".") > Exec("...");
 
 This also respects gitignores, meaning you do not need to maintain a dedicated "serpentine-ignore".
 
-### `ToHost`
-
-Copies the given file or folder onto the host system, for example:
-```snek
-export DEFAULT = ... > Export("./build/foo") > ToHost("./out/foo");
-```
-
-> [!CAUTION]
-> The permissions (and other metadata) set on the exported files is set to the "platform defaults", it's therefore extremely important to be careful when exporting big directories to replace content that was imported, for example if you run `cargo fmt` in serpentine.
-
 ## Service nodes
 
 Services in serpentine work differently than one would expect from other ci products, specifically while services are attached to a container and stay with the container, the actual processes live only for the duration of one node.
