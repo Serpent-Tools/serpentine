@@ -266,7 +266,7 @@ pub fn run(
     compile_result: CompileResult,
     reporter: Reporter,
     cli: &crate::Run,
-) -> miette::Result<()> {
+) -> miette::Result<Option<Arc<str>>> {
     let start_node = compile_result.start_node;
 
     log::debug!("Nodes: {}", compile_result.graph.len());
@@ -288,7 +288,7 @@ pub fn run(
             Arc::clone(&context),
         ));
         let result = tokio::select!(
-            res = Arc::clone(&scheduler).get_output(start_node) => res.map(|_| ()),
+            res = Arc::clone(&scheduler).get_output(start_node) => res,
             _ = tokio::signal::ctrl_c() => {
                 log::warn!("Execution interrupted by user");
                 Err(Interrupted.into())
@@ -297,10 +297,6 @@ pub fn run(
 
         context.reporter.lifecycle(Lifecycle::ShuttingDown);
 
-        // On a clean finish every spawned node task was awaited to completion, so dropping our
-        // handle leaves us the sole owner and the first attempt succeeds. On Ctrl-C the run
-        // future drops and aborts the in-flight tasks; give them a bounded window to release
-        // their scheduler references before reclaiming the context by value for shutdown.
         drop(scheduler);
         let reclaimed = tokio::time::timeout(Duration::from_secs(5), async move {
             let mut context = context;
@@ -323,7 +319,10 @@ pub fn run(
             }
         }
 
-        result
+        match result {
+            Ok(data) => data.export_value(cli).await,
+            Err(err) => Err(err),
+        }
     })
 }
 
@@ -351,6 +350,7 @@ pub(crate) mod benchmarks {
         let cli = crate::Run {
             pipeline: snek_path.to_path_buf(),
             output: crate::OutputKind::None,
+            location: None,
             cache_folder: Some(cache_path.to_path_buf()),
             cache_backend: crate::CacheBackendKind::Fs,
             standalone_cache,

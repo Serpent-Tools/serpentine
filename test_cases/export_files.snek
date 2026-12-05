@@ -1,0 +1,3 @@
+import "@/rust.snek" as rust;
+
+export DEFAULT = rust::stable > Exec("echo hello world > hello.txt") > Export("hello.txt");

@@ -3,6 +3,8 @@
 use std::hash::Hash;
 use std::sync::Arc;
 
+use miette::IntoDiagnostic;
+
 use crate::engine::cache::ContentHash;
 use crate::engine::filesystem::FileSystem;
 use crate::engine::nodes::NodeImpl;
@@ -93,6 +95,36 @@ impl Data {
         match self {
             Self::Service(_) | Self::Container(_) | Self::String(_) | Self::Int(_) => {}
             Self::FileSystem(filesystem) => filesystem.set_producer(producer),
+        }
+    }
+
+    /// Export the given data value to the host environment according to cli settings.
+    pub async fn export_value(self, cli: &crate::Run) -> miette::Result<Option<Arc<str>>> {
+        match self {
+            Self::FileSystem(filesystem) => {
+                if let Some(location) = &cli.location {
+                    serpentine_internal::read_filesystem_stream_to_disk(
+                        typed_path::PlatformPath::new(&location.as_os_str().as_encoded_bytes()),
+                        &mut filesystem.get_reader().await?,
+                        false,
+                    )
+                    .await
+                    .map(|()| None)
+                    .into_diagnostic()
+                } else {
+                    Ok(Some("Unsaved artifact, file/folder.".into()))
+                }
+            }
+            Self::Container(_container) => {
+                // TODO: Export container
+                Ok(Some("Unsaved artifact, container.".into()))
+            }
+            Self::Service(_service) => {
+                // TODO: Export service
+                Ok(Some("Unsaved artifact, container.".into()))
+            }
+            Self::String(value) => Ok(Some(value)),
+            Self::Int(_) => Ok(None),
         }
     }
 }
