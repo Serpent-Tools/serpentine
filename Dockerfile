@@ -1,4 +1,4 @@
-FROM docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf as download
+FROM docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc as download
 RUN apk add tar curl
 
 ARG TINI_VERSION=v0.19.0
@@ -42,8 +42,8 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # renovate: datasource=github-tags depName=opencontainers/runc
-ARG RUNC_VERSION=v1.5.3
-ARG RUNC_COMMIT=46365c62967c76a765a5e347f48f0c7b3b571fe9
+ARG RUNC_VERSION=v1.6.0
+ARG RUNC_COMMIT=8445dfbfd07c1253fbe1264277655037e62bb1d6
 
 RUN git clone https://github.com/opencontainers/runc.git /src/runc && \
     git -C /src/runc checkout ${RUNC_COMMIT}
@@ -58,8 +58,8 @@ RUN apt-get update && apt-get install -y gcc libseccomp-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # renovate: datasource=github-tags depName=containerd/containerd
-ARG CONTAINERD_VERSION=v2.4.2
-ARG CONTAINERD_COMMIT=b7a25261e029d68978bbf290df0a62fc819b3c51
+ARG CONTAINERD_VERSION=v2.4.3
+ARG CONTAINERD_COMMIT=4c315d1b6e22360ebab31214e9e4302f503988df
 
 RUN git clone https://github.com/containerd/containerd.git /src/containerd && \
     git -C /src/containerd checkout ${CONTAINERD_COMMIT}
@@ -96,7 +96,7 @@ RUN make BUILDTAGS="$BUILDTAGS" STATIC=1 bin/containerd-shim-runc-v2
 RUN strip --strip-all bin/containerd
 RUN strip --strip-all bin/containerd-shim-runc-v2
 
-FROM docker.io/library/rust:1.100.0-bookworm@sha256:ade39a710ef85f3506cffcfec3e8a24ba090badef1dff2fb798f71d878833fea as rust_base
+FROM docker.io/library/rust:1.100.1-bookworm@sha256:e8e9a26557403bec5a37ba8b0c3f57ec0992f984ade7dee820071ab418a86b85 as rust_base
 RUN cargo install cargo-chef@=0.1.78 --locked
 # cargo-about puts its binary behind `cli`; without it the install is a no-op that still exits 0.
 RUN cargo install cargo-about@=0.9.3 --locked --features cli
@@ -120,7 +120,7 @@ COPY . .
 RUN cargo build --release -p sidecar --target "$(rustc --print host-tuple)" && \
     cp "target/$(rustc --print host-tuple)/release/sidecar" /sidecar
 
-FROM docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 RUN apk add --no-cache iptables
 # Alpine ships no license files of its own, so record what is installed and where its source is.
 RUN mkdir -p  /usr/share/licenses/ && \

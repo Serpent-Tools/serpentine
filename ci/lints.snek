@@ -4,7 +4,7 @@ import "./lib.snek" as lib;
 // cargo-hack resolves features per package, so warm with hack itself instead of a unified cook.
 clippy_hack = lib::rust
     > Exec("rustup component add clippy")
-    > rust::WithBinstall("cargo-hack@=0.6.46", "cargo-hack")
+    > rust::WithBinstall("cargo-hack@=0.6.47", "cargo-hack")
     > rust::WithChef(lib::source_code, "cargo hack --locked --all clippy --all-targets -- -Dwarnings");
 
 serpentine_hack = lib::rust
@@ -12,7 +12,7 @@ serpentine_hack = lib::rust
     > Env("CC_x86_64_pc_windows_gnu", "x86_64-w64-mingw32-gcc-posix")
     > Exec("rustup target add x86_64-pc-windows-gnu")
     > Exec("rustup component add clippy")
-    > rust::WithBinstall("cargo-hack@=0.6.46", "cargo-hack")
+    > rust::WithBinstall("cargo-hack@=0.6.47", "cargo-hack")
     > rust::WithChef(lib::source_code, Join("cargo hack",
         " --locked -p serpentine clippy --all-targets",
         " --feature-powerset --target x86_64-unknown-linux-gnu --target x86_64-pc-windows-gnu",
@@ -26,12 +26,12 @@ fmt = rust::FmtCheck(lib::source_code, rust::nightly);
 
 export spelling = lib::debian 
     > WorkingDir("/app")
-    > rust::WithBinstall("typos-cli@=1.52.2", "typos")
+    > rust::WithBinstall("typos-cli@=1.53.0", "typos")
     > With(lib::source_code, ".")
     > Exec("typos");
 
 deny = lib::rust
-    > rust::WithBinstall("cargo-deny@=0.22.1", "cargo-deny")
+    > rust::WithBinstall("cargo-deny@=0.22.3", "cargo-deny")
     > With(lib::source_code, ".")
     > Exec("cargo deny check all");
 
