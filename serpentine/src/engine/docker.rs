@@ -396,7 +396,14 @@ async fn ensure_containerd_image(
 ) -> miette::Result<Box<str>> {
     let image_name = format!("{CONTAINERD_IMAGE}:{CONTAINERD_IMAGE_TAG}").into_boxed_str();
 
-    if docker.inspect_image(&image_name).await.is_err() {
+    if docker
+        .inspect_image(
+            &image_name,
+            None::<bollard::query_parameters::InspectImageOptions>,
+        )
+        .await
+        .is_err()
+    {
         log::info!("Pulling image {image_name}");
         let task = reporter.start_task(TaskKind::Pull, format!("engine {CONTAINERD_IMAGE_TAG}"));
         let mut layer_state: HashMap<String, bool> = HashMap::new();
