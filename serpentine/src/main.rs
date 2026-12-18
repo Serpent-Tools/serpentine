@@ -89,6 +89,9 @@ struct Run {
     /// How to render progress.
     #[arg(long, value_enum, default_value = "auto")]
     output: OutputKind,
+    /// Where to put the pipelines return value, if anywhere.
+    #[arg(long, short)]
+    location: Option<PathBuf>,
     /// Which cache backend to use.
     #[arg(short, long, value_enum, default_value = "auto")]
     cache_backend: CacheBackendKind,
@@ -425,7 +428,7 @@ fn clean_caches(cache: &PlatformPath) -> miette::Result<()> {
 }
 
 /// Handle the `run` subcommand
-fn handle_run(command: &Run) -> Result<(), miette::Error> {
+fn handle_run(command: &Run) -> miette::Result<()> {
     let output_mode = command.get_output_mode();
     if let Err(error) = setup_logging(output_mode.get_reporter()) {
         eprintln!("Failed to initialize logging: {error}");
@@ -446,11 +449,18 @@ fn handle_run(command: &Run) -> Result<(), miette::Error> {
     log::info!("Executor returned, waiting for output mode to exit");
     output_mode.shutdown();
 
-    result
+    match result {
+        Ok(None) => Ok(()),
+        Ok(Some(to_print)) => {
+            println!("{to_print}");
+            Ok(())
+        }
+        Err(err) => Err(err),
+    }
 }
 
 /// Compile the pipeline and hand it to the executor
-fn run_pipeline(command: &Run, reporter: Reporter) -> miette::Result<()> {
+fn run_pipeline(command: &Run, reporter: Reporter) -> miette::Result<Option<Arc<str>>> {
     log::info!("Compiling pipeline: {}", command.pipeline.display());
     let virtual_file = VirtualFile::new();
     let compiled = match snek::compile_graph(&virtual_file, &command.pipeline, &command.entry_point)
@@ -476,8 +486,10 @@ fn run_pipeline(command: &Run, reporter: Reporter) -> miette::Result<()> {
 #[cfg(test)]
 #[cfg(feature = "_test_docker")]
 mod tests {
+    use std::io::Read;
     use std::path::PathBuf;
 
+    use miette::IntoDiagnostic;
     use rstest::rstest;
 
     use crate::snek::span::VirtualFile;
@@ -493,6 +505,7 @@ mod tests {
                 let cli = crate::Run {
                     pipeline: path.clone(),
                     output: crate::OutputKind::None,
+                    location: None,
                     cache_folder: None,
                     cache_backend: crate::CacheBackendKind::None,
                     standalone_cache: false,
@@ -504,7 +517,44 @@ mod tests {
                 crate::engine::run(graph, crate::events::Reporter::none(), &cli)
             });
 
-        result.map_err(|err| err.with_source_code(virtual_file.into_readonly()))
+        result
+            .map_err(|err| err.with_source_code(virtual_file.into_readonly()))
+            .map(|_| ())
+    }
+
+    #[test_log::test]
+    fn export_file_test() -> miette::Result<()> {
+        let virtual_file = VirtualFile::new();
+        let path = PathBuf::from("../test_cases/export_files.snek");
+        let mut temp_file = tempfile::NamedTempFile::new().into_diagnostic()?;
+
+        let result = crate::snek::compile_graph(&virtual_file, &path, "DEFAULT")
+            .map_err(miette::Report::new)
+            .and_then(|graph| {
+                let cli = crate::Run {
+                    pipeline: path.clone(),
+                    output: crate::OutputKind::None,
+                    location: Some(temp_file.path().to_path_buf()),
+                    cache_folder: None,
+                    cache_backend: crate::CacheBackendKind::None,
+                    standalone_cache: false,
+                    entry_point: "DEFAULT".into(),
+                    jobs: 1,
+                    containerd_namespace: "serpentine-test".into(),
+                };
+
+                crate::engine::run(graph, crate::events::Reporter::none(), &cli)
+            });
+
+        result.map_err(|err| err.with_source_code(virtual_file.into_readonly()))?;
+
+        let mut file_content = String::new();
+        temp_file
+            .read_to_string(&mut file_content)
+            .into_diagnostic()?;
+        assert_eq!(file_content, "hello world\n");
+
+        Ok(())
     }
 
     #[rstest]
@@ -523,6 +573,7 @@ mod tests {
         let cli = crate::Run {
             pipeline: path.clone(),
             output: crate::OutputKind::None,
+            location: None,
             cache_folder: None,
             cache_backend: crate::CacheBackendKind::None,
             standalone_cache: false,
