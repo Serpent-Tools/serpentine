@@ -15,17 +15,25 @@ export def WithBinstall(target_container, crate, bin_name = crate, build_contain
 }
 
 export def Chef(container, source_code, command) {
-    recipe = container
+    recipe = nightly
         > WithBinstall("cargo-chef@=0.1.78", "cargo-chef")
         > With(source_code, ".")
         > Exec("cargo chef prepare --recipe-path recipe.json")
         > Export("recipe.json");
 
+    // Share dep downloading!
+    deps = nightly
+        > WithBinstall("cargo-chef@=0.1.78", "cargo-chef")
+        > With(recipe, "recipe.json")
+        > Exec("cargo chef cook --no-build --recipe-path recipe.json")
+        > Exec("cargo fetch")
+        > Export(GetEnv(nightly, "CARGO_HOME"));
+
     return container
         > WithBinstall("cargo-chef@=0.1.78", "cargo-chef")
         > With(recipe, "recipe.json")
         > Exec("cargo chef cook --no-build --recipe-path recipe.json")
-        > Exec("cargo fetch") // Ensure dependency downloading is shared!
+        > With(deps, GetEnv(container, "CARGO_HOME"))
         > Exec(command)
         > With(source_code, ".");
 }
