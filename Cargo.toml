@@ -2,6 +2,9 @@
 resolver = "3"
 members = ["serpentine", "serpentine_internal", "sidecar"]
 
+[workspace.package]
+rust-version = "1.98.1"
+
 [workspace.dependencies]
 serpentine_internal = { version = "=1.0.5", path = "serpentine_internal" }
 

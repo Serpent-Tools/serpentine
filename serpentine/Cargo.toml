@@ -2,7 +2,7 @@
 name = "serpentine"
 version = "1.0.5"
 edition = "2024"
-rust-version = "1.98.1"
+rust-version.workspace = true
 readme = "../README.md"
 description = "Powerful simplistic workflow runner."
 license = "MIT"

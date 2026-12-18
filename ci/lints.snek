@@ -1,7 +1,6 @@
 import "@/rust.snek" as rust;
 import "./lib.snek" as lib;
 
-// cargo-hack resolves features per package, so warm with hack itself instead of a unified cook.
 clippy_hack = lib::rust
     > Exec("rustup component add clippy")
     > rust::WithBinstall("cargo-hack@=0.6.48", "cargo-hack")
@@ -21,6 +20,10 @@ serpentine_hack = lib::rust
 clippy = lib::rust 
     > Exec("rustup component add clippy")
     > rust::WithChef(lib::source_code, "cargo clippy --all-targets -- -Dwarnings");
+
+msrv = lib::rust
+    > rust::WithBinstall("cargo-msrv@=0.19.6", "cargo-msrv")
+    > rust::WithChef(lib::source_code, "cargo msrv verify --manifest-path serpentine/Cargo.toml -- cargo check --locked --workspace");
 
 fmt = rust::FmtCheck(lib::source_code, rust::nightly);
 
@@ -43,6 +46,6 @@ renovate_config = Image("ghcr.io/renovatebot/renovate:44.175.2@sha256:00eaca87a9
     > Exec("renovate-config-validator --strict --no-global renovate.json");
 
 export light_lints = All(clippy, fmt, spelling);
-export full_lints = All(clippy_hack, serpentine_hack, fmt, spelling, renovate_config);
+export full_lints = All(clippy_hack, serpentine_hack, msrv, fmt, spelling, renovate_config);
 export security = deny;
 
