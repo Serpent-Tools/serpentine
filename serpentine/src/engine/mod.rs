@@ -266,7 +266,7 @@ pub fn run(
     compile_result: CompileResult,
     reporter: Reporter,
     cli: &crate::Run,
-) -> miette::Result<Option<Arc<str>>> {
+) -> miette::Result<data_model::ExportOutcome> {
     let start_node = compile_result.start_node;
 
     log::debug!("Nodes: {}", compile_result.graph.len());
@@ -288,7 +288,9 @@ pub fn run(
             Arc::clone(&context),
         ));
         let result = tokio::select!(
-            res = Arc::clone(&scheduler).get_output(start_node) => res,
+            res = async {
+                Arc::clone(&scheduler).get_output(start_node).await?.export_value(cli).await
+            } => res,
             _ = tokio::signal::ctrl_c() => {
                 log::warn!("Execution interrupted by user");
                 Err(Interrupted.into())
@@ -319,10 +321,7 @@ pub fn run(
             }
         }
 
-        match result {
-            Ok(data) => data.export_value(cli).await,
-            Err(err) => Err(err),
-        }
+        result
     })
 }
 

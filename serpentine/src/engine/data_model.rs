@@ -99,34 +99,52 @@ impl Data {
     }
 
     /// Export the given data value to the host environment according to cli settings.
-    pub async fn export_value(self, cli: &crate::Run) -> miette::Result<Option<Arc<str>>> {
-        match self {
-            Self::FileSystem(filesystem) => {
-                if let Some(location) = &cli.location {
-                    serpentine_internal::read_filesystem_stream_to_disk(
-                        typed_path::PlatformPath::new(&location.as_os_str().as_encoded_bytes()),
-                        &mut filesystem.get_reader().await?,
-                        false,
-                    )
-                    .await
-                    .map(|()| None)
-                    .into_diagnostic()
-                } else {
-                    Ok(Some("Unsaved artifact, file/folder.".into()))
-                }
+    pub async fn export_value(self, cli: &crate::Run) -> miette::Result<ExportOutcome> {
+        match (self, &cli.location) {
+            (Self::FileSystem(filesystem), Some(location)) => {
+                serpentine_internal::read_filesystem_stream_to_disk(
+                    typed_path::PlatformPath::new(&location.as_os_str().as_encoded_bytes()),
+                    &mut filesystem.get_reader().await?,
+                    false,
+                )
+                .await
+                .into_diagnostic()?;
+                Ok(ExportOutcome::Saved)
             }
-            Self::Container(_container) => {
-                // TODO: Export container
-                Ok(Some("Unsaved artifact, container.".into()))
+            (value, Some(location)) => Err(UnsupportedExport {
+                kind: value.type_().describe(),
+                location: location.clone(),
             }
-            Self::Service(_service) => {
-                // TODO: Export service
-                Ok(Some("Unsaved artifact, container.".into()))
-            }
-            Self::String(value) => Ok(Some(value)),
-            Self::Int(_) => Ok(None),
+            .into()),
+            (Self::String(value), None) => Ok(ExportOutcome::Value(value)),
+            (Self::Int(value), None) => Ok(ExportOutcome::Value(value.to_string().into())),
+            (value, None) => Ok(ExportOutcome::Unsaved(value.type_())),
         }
     }
+}
+
+/// What became of the pipeline result after [`Data::export_value`].
+pub enum ExportOutcome {
+    /// The result was written to `--location`.
+    Saved,
+    /// A plain value for stdout.
+    Value(Arc<str>),
+    /// An artifact that was neither saved nor printable.
+    Unsaved(DataType),
+}
+
+/// The pipeline result is of a type that `--location` cannot store.
+#[derive(Debug, thiserror::Error, miette::Diagnostic)]
+#[error("Cannot save a {kind} result to {}", location.display())]
+#[diagnostic(
+    code(unsupported_export),
+    help("Only files and folders can be saved with --location")
+)]
+pub struct UnsupportedExport {
+    /// Human friendly name of the result type
+    kind: &'static str,
+    /// The requested `--location`
+    location: std::path::PathBuf,
 }
 
 impl CacheableData {
