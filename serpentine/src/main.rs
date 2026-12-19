@@ -19,6 +19,7 @@ use miette::{Context, IntoDiagnostic};
 use typed_path::{PlatformPath, PlatformPathBuf};
 
 use crate::engine::cache::{self, CacheBackend};
+use crate::engine::data_model::ExportOutcome;
 use crate::events::Reporter;
 use crate::snek::span::VirtualFile;
 
@@ -450,9 +451,13 @@ fn handle_run(command: &Run) -> miette::Result<()> {
     output_mode.shutdown();
 
     match result {
-        Ok(None) => Ok(()),
-        Ok(Some(to_print)) => {
-            println!("{to_print}");
+        Ok(ExportOutcome::Saved) => Ok(()),
+        Ok(ExportOutcome::Value(value)) => {
+            println!("{value}");
+            Ok(())
+        }
+        Ok(ExportOutcome::Unsaved(kind)) => {
+            eprintln!("Unsaved artifact, {}.", kind.describe());
             Ok(())
         }
         Err(err) => Err(err),
@@ -460,7 +465,7 @@ fn handle_run(command: &Run) -> miette::Result<()> {
 }
 
 /// Compile the pipeline and hand it to the executor
-fn run_pipeline(command: &Run, reporter: Reporter) -> miette::Result<Option<Arc<str>>> {
+fn run_pipeline(command: &Run, reporter: Reporter) -> miette::Result<ExportOutcome> {
     log::info!("Compiling pipeline: {}", command.pipeline.display());
     let virtual_file = VirtualFile::new();
     let compiled = match snek::compile_graph(&virtual_file, &command.pipeline, &command.entry_point)
