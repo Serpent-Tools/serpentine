@@ -28,6 +28,23 @@ One can for example have a exported label that just runs tests, while the defaul
 
 Limits the number of *`Exec`/`ExecOutput` nodes* that can run in parallel, in other words it limits meaningful CPU heavy workloads, while file copying and similar is allowed to happen fully parallel. Its recommended to only increase this value after warming caches, as a high value on cold caches will often lead to no gain due to build systems like cargo already using a large number of cores.
 
+### `--location` / `-l`
+Store the returned values of the pipeline to the given location, not every value can be stored, the argument is used as following:
+
+| Type | `--location` meaning |
+| :---: | :--- | 
+| Files/Folders | Store the file/folder at the given host path |
+
+for example with the given pipeline:
+```snek
+export DEFAULT = Image("...")
+    > Exec("echo hello > test.txt")
+    > Export("test.txt");
+```
+and calling serpentine with `--location foo.txt` will result in `foo.txt` holding "hello".
+
+
+
 ### `--output`
 * default: `auto`
 
