@@ -1,4 +1,4 @@
-FROM docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc as download
+FROM docker.io/library/alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e as download
 RUN apk add tar curl
 
 ARG TINI_VERSION=v0.19.0
@@ -42,8 +42,8 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # renovate: datasource=github-tags depName=opencontainers/runc
-ARG RUNC_VERSION=v1.6.0
-ARG RUNC_COMMIT=8445dfbfd07c1253fbe1264277655037e62bb1d6
+ARG RUNC_VERSION=v1.6.1
+ARG RUNC_COMMIT=37b7bd4ed6b544b5fe01ef2787252aff23531f21
 
 RUN git clone https://github.com/opencontainers/runc.git /src/runc && \
     git -C /src/runc checkout ${RUNC_COMMIT}
@@ -120,7 +120,7 @@ COPY . .
 RUN cargo build --release -p sidecar --target "$(rustc --print host-tuple)" && \
     cp "target/$(rustc --print host-tuple)/release/sidecar" /sidecar
 
-FROM docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM docker.io/library/alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 RUN apk add --no-cache iptables
 # Alpine ships no license files of its own, so record what is installed and where its source is.
 RUN mkdir -p  /usr/share/licenses/ && \
