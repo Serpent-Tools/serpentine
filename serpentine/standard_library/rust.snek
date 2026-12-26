@@ -4,8 +4,8 @@ export nightly = Image("rustlang/rust:nightly") > WorkingDir("/app");
 // Core helper functions.
 export def Binstall(crate, bin_name = crate, build_container = stable) { 
     return build_container
-        // cargo-binstall v1.29.0
-        > Exec("curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/4d49f1d1ac88532b821c23d8f99c7ead3753d536/install-from-binstall-release.sh | bash")
+        // cargo-binstall v1.30.0
+        > Exec("curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/61bf47cba4e290bf1ba43faad383b29f44f7e5c6/install-from-binstall-release.sh | bash")
         > Exec(Join("cargo binstall -y --no-track --disable-telemetry --root /out ", ShellEscape(crate)))
         > Export(Join("/out/bin/", bin_name));
 }

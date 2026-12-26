@@ -83,9 +83,9 @@ jobs:
         with:
           shared-key: tests-${{ matrix.platform }}-${{ matrix.arch }}
           cache-on-failure: true
-      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
-          tool: cargo-nextest@0.9.152
+          tool: cargo-nextest@0.9.154
 
       - uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3.0.0
         with:
@@ -247,9 +247,9 @@ jobs:
         with:
           version: '34.1'
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
-          tool: cargo-nextest@0.9.152
+          tool: cargo-nextest@0.9.154
       - name: Expose actions cache credentials
         # The runner injects these into JS actions only, so `run:` steps need them re-exported.
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
