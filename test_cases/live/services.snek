@@ -1,8 +1,8 @@
-valkey = ImageService("docker.io/valkey/valkey:9-alpine@sha256:48332870af354a799964c0012ae1194a0bf2bf894eb508f945810596dc2d8d11")
+valkey = ImageService("docker.io/valkey/valkey:9-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c")
     > Env("READY_MARKER", "yes")
     > HealthCheck("test $READY_MARKER = yes && valkey-cli ping", 30);
 
-app = Image("docker.io/valkey/valkey:9-alpine@sha256:48332870af354a799964c0012ae1194a0bf2bf894eb508f945810596dc2d8d11");
+app = Image("docker.io/valkey/valkey:9-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c");
 
 with_users = app
     > WithService(valkey, "db")
