@@ -4,8 +4,8 @@ export nightly = Image("rustlang/rust:nightly") > WorkingDir("/app");
 // Core helper functions.
 export def Binstall(crate, bin_name = crate, build_container = stable) { 
     return build_container
-        // cargo-binstall v1.29.0
-        > Exec("curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/4d49f1d1ac88532b821c23d8f99c7ead3753d536/install-from-binstall-release.sh | bash")
+        // cargo-binstall v1.31.0
+        > Exec("curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/7798e8ee46eeeed4ee36147331e6e758adb40222/install-from-binstall-release.sh | bash")
         > Exec(Join("cargo binstall -y --no-track --disable-telemetry --root /out ", ShellEscape(crate)))
         > Export(Join("/out/bin/", bin_name));
 }
@@ -16,21 +16,21 @@ export def WithBinstall(target_container, crate, bin_name = crate, build_contain
 
 export def Chef(container, source_code, command) {
     recipe = nightly
-        > WithBinstall("cargo-chef@=0.1.78", "cargo-chef")
+        > WithBinstall("cargo-chef@=0.1.79", "cargo-chef")
         > With(source_code, ".")
         > Exec("cargo chef prepare --recipe-path recipe.json")
         > Export("recipe.json");
 
     // Share dep downloading!
     deps = nightly
-        > WithBinstall("cargo-chef@=0.1.78", "cargo-chef")
+        > WithBinstall("cargo-chef@=0.1.79", "cargo-chef")
         > With(recipe, "recipe.json")
         > Exec("cargo chef cook --no-build --recipe-path recipe.json")
         > Exec("cargo fetch")
         > Export(GetEnv(nightly, "CARGO_HOME"));
 
     return container
-        > WithBinstall("cargo-chef@=0.1.78", "cargo-chef")
+        > WithBinstall("cargo-chef@=0.1.79", "cargo-chef")
         > With(recipe, "recipe.json")
         > Exec("cargo chef cook --no-build --recipe-path recipe.json")
         > With(deps, GetEnv(container, "CARGO_HOME"))
